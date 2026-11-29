@@ -665,7 +665,8 @@ function resMenu(ev,id){
     {icon:'list-details',label:'Resumen de clientes',fn:function(){resClients(id)}},
     {icon:'refresh',label:'Renovar',fn:function(){resRenew(id)}},
     {icon:'edit',label:'Editar',fn:function(){resDlg(id)}},
-    {icon:'brand-whatsapp',label:waNum(r.wa)?'WhatsApp':'WhatsApp (cargar número)',fn:function(){if(waNum(r.wa))window.open('https://wa.me/'+waNum(r.wa),'_blank');else resDlg(id)}},
+    {icon:'bell-ringing',label:'Avisar renovación (con precio)',fn:function(){resAviso(id)}},
+    {icon:'brand-whatsapp',label:waNum(r.wa)?'WhatsApp':'WhatsApp (cargar número)',fn:function(){if(waNum(r.wa))window.open('https://wa.me/'+waNum(r.wa),'_blank');else resWaSend(r,'Hola '+r.name+'! ','WhatsApp a '+esc(r.name))}},
     {icon:'users-plus',label:'Cambiar cupo',fn:function(){cupoDlg(id)}},
     {icon:'cash-banknote',label:'Anotar deuda',fn:function(){debtDlg(r.name)}}].concat(isAdmin()?[
     {icon:'eye',label:'Ver como '+r.name,fn:function(){viewAs(id)}},
@@ -808,7 +809,7 @@ function vRevendedores(){
        '<td>'+(r.account_type==='credit'?'<span class="mut">créditos</span>':diasTag(r._dias,st==='suspended'?'suspended':''))+'<div class="mut small">'+fdate(r.expiration_date)+'</div></td>'+
        (isAdmin()?'<td><b>'+money(cobroRev(max,30))+'</b><div class="mut small">'+max+' × '+money(precioCredito(max))+'</div></td>':'')+
        '<td class="hide-m mut">'+esc(r.account_type||'')+'</td>'+
-       '<td class="acts"><button class="btn sm p" onclick="resRenew('+r.id+')">Renovar</button><button class="btn sm" onclick="resClients('+r.id+')">Clientes</button></td></tr>';
+       '<td class="acts"><button class="btn sm p" onclick="resRenew('+r.id+')">Renovar</button><button class="btn sm wa" onclick="resAviso('+r.id+')" title="Mandarle el vencimiento y el precio por WhatsApp"><i class="ti ti-brand-whatsapp"></i>Avisar</button><button class="btn sm" onclick="resClients('+r.id+')">Clientes</button></td></tr>';
      }).join('')+'</table></div>';
   }).catch(function(e){$('#rlist').innerHTML='Error: '+esc(e.message||e)});
 }
@@ -824,6 +825,23 @@ function resRenewMsg(r,vence,monto,debe,cupo){
   return tpl.replace(/\{nombre\}/g,r.name).replace(/\{fecha\}/g,fechaLarga(vence)).replace(/\{mes\}/g,mesNombre(new Date(new Date(vence).getTime()-864e5)))
     .replace(/\{cupo\}/g,cupo).replace(/\{monto\}/g,money(monto)).replace(/\{pago\}/g,debe?'pendiente de pago':'abonado ✅')
     .replace(/\{dias\}/g,Math.max(1,Math.round((new Date(vence)-Math.max(Date.now(),new Date(r.expiration_date||0).getTime()))/864e5)))}
+/* Mandar un WhatsApp a un revendedor: ventana con número (si falta, se carga y se guarda) y mensaje editable. */
+function resWaSend(r,txt,titulo,intro){
+  openModal('<h3>'+titulo+'</h3>'+(intro||'')+'<div class="f">'+
+   '<label class="full">WhatsApp de '+esc(r.name)+'<input id="rwn" type="tel" placeholder="11 2345 6789" value="'+esc(r.wa||'')+'">'+(waNum(r.wa)?'':'<span class="mut small">No tenía número cargado: escribilo y queda guardado.</span>')+'</label>'+
+   '<label class="full">Mensaje<textarea id="rwt" rows="9">'+esc(txt)+'</textarea></label></div>'+
+   '<div class="mfoot"><button class="btn" onclick="closeModal()">Cerrar</button><button class="btn wa" id="rwgo"><i class="ti ti-brand-whatsapp"></i>Enviar por WhatsApp</button></div>');
+  $('#rwgo').onclick=function(){
+    var num=$('#rwn').value.trim(),n=waNum(num);if(!n)return toast('Escribí el número de WhatsApp',true);
+    window.open('https://wa.me/'+n+'?text='+encodeURIComponent($('#rwt').value),'_blank');
+    if(num!==(r.wa||''))call('setResellerWa',r.id,num).then(function(w){r.wa=w;toast('Número guardado ✅')}).catch(fail);
+    closeModal()};
+}
+function resAviso(id){var r=resById(id),cupo=Number(r.max_users)||0,p=precioCredito(cupo);
+  var tpl=S.cfg.settings.plantillaRevAviso||'Hola {nombre}! Tu panel vence el {fecha}. Total a abonar: {monto}.';
+  var txt=tpl.replace(/\{nombre\}/g,r.name).replace(/\{fecha\}/g,r.expiration_date?fechaLarga(r.expiration_date):'-').replace(/\{cupo\}/g,cupo)
+    .replace(/\{precio\}/g,p?money(p):'-').replace(/\{monto\}/g,p?money(cobroRev(cupo,30)):'-');
+  resWaSend(r,txt,'Avisar renovación a '+esc(r.name),'<p class="mut">Vence el '+fdate(r.expiration_date)+(p?' · '+cupo+' créditos × '+money(p)+' = <b>'+money(cobroRev(cupo,30))+'</b>':'')+'</p>')}
 function resRenew(id){var r=resById(id),A=isAdmin(),cupo=Number(r.max_users)||0;
   var cred=r.account_type==='credit',exp=r.expiration_date?new Date(r.expiration_date).getTime():Date.now();
   var base=Math.max(Date.now(),exp),def=primeroMes(base,1);
@@ -836,7 +854,7 @@ function resRenew(id){var r=resById(id),A=isAdmin(),cupo=Number(r.max_users)||0;
    '<label><span id="rrlab">Cobrado ($)</span><input id="rrm" type="number" value="0">'+(A?'<span class="mut small" id="rrhint"></span>':'')+'</label>'+payToggle('rrpay','rrlab')+
    (susp&&!cred?'<label class="full" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="rrre" checked> Reactivarlo también (con sus clientes)</label>':'')+
    (waNum(r.wa)?'<label class="full" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="rrw" checked> Avisarle por WhatsApp ('+esc(r.wa)+')</label>'
-    :'<p class="full mut small" style="margin:0">Sin WhatsApp cargado: no se le puede mandar el aviso. <a href="#" onclick="resDlg('+id+');return false">Cargar número</a></p>')+
+    :'<p class="full mut small" style="margin:0">No tiene WhatsApp cargado: al renovar te pido el número para mandarle el mensaje (queda guardado).</p>')+
    '</div><div class="mfoot"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn p" id="rrgo">Renovar</button></div>');
   var mm=$('#rrm');mm.addEventListener('input',function(){mm._manual=true});
   function venceSel(){return cred?new Date(base+(Number($('#rrd').value)||30)*864e5):new Date($('#rrf').value+'T12:00:00')}
@@ -861,12 +879,13 @@ function resRenew(id){var r=resById(id),A=isAdmin(),cupo=Number(r.max_users)||0;
     var win=(w&&!isApp())?window.open('','_blank'):null;
     busy($('#modal'),true);
     call('renewReseller',id,r.username,cred?Number($('#rrd').value):dias,monto,debe,r.name,cred?'':isoDate(v),re).then(function(){if(debe)loadDebts();
-      var link=w?'https://wa.me/'+waNum(r.wa)+'?text='+encodeURIComponent(resRenewMsg(r,v,monto,debe,cupo)):'';
+      var txt=resRenewMsg(r,v,monto,debe,cupo),link=w?'https://wa.me/'+waNum(r.wa)+'?text='+encodeURIComponent(txt):'';
       toast('Revendedor renovado ✅');vRevendedores();
-      if(link&&win){try{win.location.href=link}catch(e){win=null}}
-      else if(link&&isApp()){window.open(link,'_blank');win=true}
-      if(link&&!win){openModal('<h3>Revendedor renovado ✅</h3><p>'+esc(r.name)+' vence ahora el <b>'+fechaLarga(v)+'</b>.</p><div class="mfoot"><button class="btn" onclick="closeModal()">Cerrar</button><a class="btn wa" target="_blank" onclick="closeModal()" href="'+link+'">Avisar por WhatsApp</a></div>')}
-      else closeModal();
+      var abierto=false;
+      if(link&&win){try{win.location.href=link;abierto=true}catch(e){}}
+      else if(link&&isApp()){window.open(link,'_blank');abierto=true}
+      // Siempre queda la ventana con el mensaje: para reenviarlo, o para cargar el número si no tenía.
+      resWaSend(r,txt,'Revendedor renovado ✅','<p>'+esc(r.name)+' vence ahora el <b>'+fechaLarga(v)+'</b>.'+(abierto?' Se abrió WhatsApp con el mensaje; si no lo ves, tocá <b>Enviar por WhatsApp</b>.':'')+'</p>');
     }).catch(function(e){if(win&&win.close)try{win.close()}catch(x){}fail(e)}).then(function(){busy($('#modal'),false)})};
 }
 function resDlg(id){
@@ -1316,6 +1335,7 @@ function vAjustes(){
    '<label class="full">Mensaje para vencidos<textarea name="plantillaVencido">'+esc(s.plantillaVencido)+'</textarea></label>'+
    '<label class="full">Mensaje al renovar<textarea name="plantillaRenovado">'+esc(s.plantillaRenovado)+'</textarea></label>'+
    '<label class="full">Mensaje para recordar una deuda<textarea name="plantillaDeuda">'+esc(s.plantillaDeuda||'')+'</textarea></label>'+
+   '<label class="full">Aviso de renovación a un revendedor (antes de renovar) <span class="mut small">({nombre} {fecha} {cupo} {precio} {monto})</span><textarea name="plantillaRevAviso">'+esc(s.plantillaRevAviso||'')+'</textarea></label>'+
    '<label class="full">Mensaje al renovar un revendedor <span class="mut small">({nombre} {fecha} {mes} {cupo} {monto} {pago} {dias})</span><textarea name="plantillaRevRenovado">'+esc(s.plantillaRevRenovado||'')+'</textarea></label>'+
    '<label class="full mut">Variables: {usuario} {fecha} {dias} · en deudas: {monto} {detalle}</label>'+
    '<label>Mail diario de las 9 h<select name="emailResumen"><option value="si" '+(s.emailResumen==='si'?'selected':'')+'>Sí, mandármelo</option><option value="no" '+(s.emailResumen!=='si'?'selected':'')+'>No</option></select></label>'+
