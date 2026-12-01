@@ -308,6 +308,9 @@ function render(){
   var views={inicio:vInicio,clientes:vClientes,avisos:vAvisos,deudas:vDeudas,historial:vHistorial,ajustes:vAjustes};
   views.revendedores=vRevendedores;
   if(isAdmin()){views.control=vControl;views.reporte=vReporte;views.accesos=vAccesos;views.notificaciones=vNotificaciones}
+  // Área de contenido nueva en cada cambio de sección: si una sección lenta (ej. Inicio) termina de cargar
+  // después de que te fuiste, escribe en el área vieja (ya fuera de pantalla) y no pisa la sección nueva.
+  var om=document.getElementById('main');if(om&&om.parentNode){var nm=om.cloneNode(false);om.parentNode.replaceChild(nm,om)}
   (views[S.view]||vInicio)();
 }
 function boot(){
@@ -793,12 +796,13 @@ function vRevendedores(){
   var m=$('#main');m.innerHTML='<div class="bar"><button class="btn p" onclick="resDlg()">+ Nuevo revendedor</button><button class="btn" onclick="vRevendedores()">↻</button></div><div id="rlist" class="mut">Cargando…</div>';
   call('listResellers').then(function(list){
     S.resellers=list;refreshKpis();
+    if(!document.getElementById('rlist'))return;   // ya te fuiste de la sección
     var totU=0,totM=0;list.forEach(function(r){totU+=Number(r._used||0);totM+=Number(r.max_users||0)});
     $('#rlist').outerHTML='<div class="grid" style="margin-bottom:14px"><div class="card kpi"><div class="l">Revendedores</div><div class="v">'+list.length+'</div></div>'+
      '<div class="card kpi"><div class="l">Usuarios asignados</div><div class="v">'+totU+'</div><div class="s">de '+totM+' cupos</div></div>'+
      '<div class="card kpi warn"><div class="l">Vencen en 7 días</div><div class="v">'+list.filter(function(r){return r._dias>=0&&r._dias<=7}).length+'</div></div>'+
      (isAdmin()?'<div class="card kpi ok"><div class="l"><i class="ti ti-cash"></i>A cobrar por renovaciones (30 días)</div><div class="v" style="font-size:24px">'+money(list.reduce(function(a,r){return a+cobroRev(r.max_users,30)},0))+'</div><div class="s">según la tarifa por cupo</div></div>':'')+'</div>'+
-     '<div class="tablewrap"><table><tr><th>Nombre</th><th>Uso</th><th>En línea</th><th>Vence</th>'+(isAdmin()?'<th>Renovación</th>':'')+'<th class="hide-m">Tipo</th><th>Acciones</th></tr>'+
+     '<div class="tablewrap"><table><tr><th>Nombre</th><th>Uso</th><th>En línea</th><th>Vence</th>'+(isAdmin()?'<th>Renovación</th>':'')+'<th class="hide-m">Categorías</th><th>Acciones</th></tr>'+
      list.map(function(r){
       var used=Number(r._used||0),max=Number(r.max_users||0),pct=max?Math.round(used/max*100):0;
       var st=(r.status||'').toLowerCase();
@@ -808,10 +812,10 @@ function vRevendedores(){
        '<td><a href="#" onclick="resOnline('+r.id+');return false" style="color:var(--ok)">'+S.clients.filter(function(c){return !c.own&&c.reseller===r.name&&isOnline(c.username)}).length+' 🟢</a></td>'+
        '<td>'+(r.account_type==='credit'?'<span class="mut">créditos</span>':diasTag(r._dias,st==='suspended'?'suspended':''))+'<div class="mut small">'+fdate(r.expiration_date)+'</div></td>'+
        (isAdmin()?'<td><b>'+money(cobroRev(max,30))+'</b><div class="mut small">'+max+' × '+money(precioCredito(max))+'</div></td>':'')+
-       '<td class="hide-m mut">'+esc(r.account_type||'')+'</td>'+
+       '<td class="hide-m mut small">'+esc((r.categories||[]).map(function(k){return k.name}).join(', ')||'-')+'</td>'+
        '<td class="acts"><button class="btn sm p" onclick="resRenew('+r.id+')">Renovar</button><button class="btn sm wa" onclick="resAviso('+r.id+')" title="Mandarle el vencimiento y el precio por WhatsApp"><i class="ti ti-brand-whatsapp"></i>Avisar</button><button class="btn sm" onclick="resClients('+r.id+')">Clientes</button></td></tr>';
      }).join('')+'</table></div>';
-  }).catch(function(e){$('#rlist').innerHTML='Error: '+esc(e.message||e)});
+  }).catch(function(e){var el=document.getElementById('rlist');if(el)el.innerHTML='Error: '+esc(e.message||e)});
 }
 function resOnline(id){var r=resById(id);S.scope='rev';S.reseller=r.name;S.filter='todos';go('clientes')}
 function resById(id){for(var i=0;i<S.resellers.length;i++)if(S.resellers[i].id===id)return S.resellers[i]}
@@ -899,11 +903,13 @@ function resDlg(id){
      '<label>WhatsApp<input name="wa" type="tel" placeholder="11 2345 6789" value="'+esc(r?r.wa||'':'')+'"></label>'+
      (r?'':'<label>Tipo<select name="account_type"><option value="validity">Por validez</option><option value="credit">Por créditos</option></select></label>')+
      '<label>Vencimiento<input name="expiration_date" type="date" value="'+exp+'"></label>'+
-     (r?'':'<label class="full">Categorías<div>'+(cats||[]).map(function(k){return '<label style="flex-direction:row;gap:6px;display:inline-flex;margin-right:10px"><input type="checkbox" name="cat" value="'+k.id+'" checked> '+esc(k.name)+'</label>'}).join('')+'</div></label>')+
+     '<label class="full">Categorías (servidores que puede usar)<div>'+(cats||[]).map(function(k){var on=!r||(r.category_ids||[]).indexOf(k.id)>=0;
+       return '<label style="flex-direction:row;gap:6px;display:inline-flex;margin-right:14px;color:var(--txt)"><input type="checkbox" name="cat" value="'+k.id+'"'+(on?' checked':'')+'> '+esc(k.name)+'</label>'}).join('')+'</div></label>'+
      '<label class="full">Observación<input name="obs" value="'+esc(r?r.obs||'':'')+'"></label></form>'+
      '<div class="mfoot">'+(r?'<button class="btn d" onclick="resDel('+r.id+')">Eliminar</button><button class="btn" onclick="resToggle('+r.id+')">Activar/Desactivar</button>':'')+'<span style="flex:1"></span><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn p" id="rsave">Guardar</button></div>');
     $('#rsave').onclick=function(){
       var fd=new FormData($('#rf')),f=Object.fromEntries(fd.entries());f.category_ids=fd.getAll('cat');delete f.cat;
+      if(!f.category_ids.length)return toast('Elegí al menos una categoría',true);
       busy($('#modal'),true);
       (r?call('updateReseller',r.id,f):call('createReseller',f)).then(function(){closeModal();toast('Guardado ✅');vRevendedores()}).catch(fail).then(function(){busy($('#modal'),false)});
     };
