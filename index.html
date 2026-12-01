@@ -336,7 +336,7 @@ function vInicio(){
     for(i=0;i<=14;i++){var v=d.porDia[i]||0;bars+='<div style="height:'+(v/max*100)+'%"><span>'+(v||'')+'</span></div>';labs+='<span>'+(i===0?'hoy':i)+'</span>'}
     var prox=d.proximos.map(function(c){
       var l=waLink(c,c.dias<0?S.cfg.settings.plantillaVencido:S.cfg.settings.plantillaAviso);
-      return '<tr><td><span class="dot '+(isOnline(c.username)?'on':'')+'"></span> '+esc(c.username)+'</td><td>'+diasTag(c.dias,c.status)+'</td><td class="hide-m mut">'+fdate(c.exp)+'</td><td class="acts">'+
+      return '<tr><td><span class="dot '+(isOnline(c.username)?'on':'')+'"></span> '+esc(c.username)+catTag(c.category)+'</td><td>'+diasTag(c.dias,c.status)+'</td><td class="hide-m mut">'+fdate(c.exp)+'</td><td class="acts">'+
         '<button class="btn sm p" onclick="renewDlg('+c.id+')">Renovar</button>'+
         (l?'<a class="btn sm wa" target="_blank" href="'+l+'" onclick="call(\'markReminded\',\''+esc(c.username)+'\')">WhatsApp</a>':'')+'</td></tr>';
     }).join('')||'<tr><td class="mut">Nada por vencer en los próximos 7 días 🎉</td></tr>';
@@ -537,6 +537,7 @@ function vClientes(){
     '<div class="bar chips" id="chips">'+
     [['todos','Todos'],['online','En línea'],['offline','Desconectados'],['hoy','Vencen hoy'],['pronto','≤5 días'],['vencidos','Vencidos'],['suspendidos','Suspendidos'],['pruebas','Pruebas'],['sinwa','Sin WhatsApp']]
       .map(function(f){return '<button data-f="'+f[0]+'" class="'+(S.filter===f[0]?'act':'')+'">'+f[1]+'</button>'}).join('')+
+    (catNames().length>1||S.cat?'<select id="csel" aria-label="Categoría"><option value="">Todas las categorías</option>'+catNames().map(function(k){return '<option value="'+esc(k[0])+'" '+(S.cat===k[0]?'selected':'')+'>'+esc(k[0])+' ('+k[1]+')</option>'}).join('')+'</select>':'')+
     '</div><div class="mut" id="cnt" style="margin-bottom:6px"></div>'+
     '<div id="selbar" class="selbar"><b>0 seleccionados</b><span style="flex:1"></span>'+
     '<button class="btn sm p" onclick="batchDo(\'renew\')"><i class="ti ti-refresh"></i>Renovar</button>'+
@@ -546,6 +547,7 @@ function vClientes(){
     '<button class="btn sm" onclick="S.sel={};drawClients()">Quitar selección</button></div>'+
     '<div class="tablewrap"><table id="ctable"></table></div>';
   $('#q').addEventListener('input',function(e){S.search=e.target.value;drawClients()});
+  var cs=$('#csel');if(cs)cs.onchange=function(){S.cat=this.value;drawClients()};
   $('#chips').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;S.filter=b.dataset.f;[].forEach.call(this.children,function(x){x.classList.toggle('act',x===b)});drawClients()});
   if(A){
     $('#scopes').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;S.scope=b.dataset.s;if(S.scope==='mios')S.reseller='';vClientes()});
@@ -559,6 +561,7 @@ function filteredClients(){
     if(S.scope==='mios'&&!c.own)return false;
     if(S.scope==='rev'&&c.own)return false;
     if(S.reseller&&c.reseller!==S.reseller)return false;
+    if(S.cat&&c.category!==S.cat)return false;
     var on=!!isOnline(c.username);
     switch(S.filter){
       case 'online':if(!on)return false;break;case 'offline':if(on)return false;break;
@@ -574,6 +577,12 @@ function filteredClients(){
     return a.dias-b.dias;
   });
 }
+/* Etiqueta de la categoría (red) del cliente: Personal celeste, Claro rojo, otras gris. */
+function catTag(name){if(!name)return '';var n=String(name).toLowerCase();
+  var st=n.indexOf('claro')>=0?'background:rgba(225,29,46,.16);color:#ff5a68':n.indexOf('personal')>=0?'background:rgba(0,174,239,.16);color:#29b6f6':'background:var(--mutbg);color:var(--mut)';
+  var label=n.indexOf('claro')>=0?'Claro':n.indexOf('personal')>=0?'Personal':name;
+  return ' <span class="tag" style="'+st+'" title="Categoría: '+esc(name)+'">'+esc(label)+'</span>'}
+function catNames(){var n={};S.clients.forEach(function(c){if(c.category)n[c.category]=(n[c.category]||0)+1});return Object.keys(n).sort().map(function(k){return [k,n[k]]})}
 function drawClients(){
   var t=$('#ctable');if(!t)return;
   var list=filteredClients(),showR=(isAdmin()||hasSubs())&&S.scope!=='mios';
@@ -587,7 +596,7 @@ function drawClients(){
     var l=waLink(c,c.dias<0?S.cfg.settings.plantillaVencido:S.cfg.settings.plantillaAviso);
     var bad=(o&&o.connection_count>c.limit)||(isAdmin()&&!c.own&&c.limit>mx);
     return '<tr'+(S.sel[c.id]?' class="selrow"':'')+'><td><input type="checkbox" '+(S.sel[c.id]?'checked':'')+' onclick="toggleSel('+c.id+',this.checked,this)" aria-label="Seleccionar"></td><td><span class="dot '+(o?'on':'')+'" title="'+(o?'En línea desde '+fdt(o.connected_at):'Desconectado')+'"></span></td>'+
-      '<td><div class="ucell"><div><b>'+esc(c.username)+'</b>'+(c.status==='suspended'?' <span class="tag t-mut">suspendido</span>':'')+(c.type==='test'?' <span class="tag t-mut">prueba</span>':'')+(c.own&&debtFor(c.username)?' <span class="tag t-warn" title="Debe">debe '+money(debtFor(c.username))+'</span>':'')+(isAdmin()&&S.notes&&S.notes['c:'+c.id]?' <i class="ti ti-notes" style="color:var(--warn)" title="'+esc(S.notes['c:'+c.id])+'"></i>':'')+'<div class="mut small">'+esc(c.tag||'')+(c.nota?' · '+esc(c.nota).slice(0,40):'')+'</div></div>'+
+      '<td><div class="ucell"><div><b>'+esc(c.username)+'</b>'+catTag(c.category)+(c.status==='suspended'?' <span class="tag t-mut">suspendido</span>':'')+(c.type==='test'?' <span class="tag t-mut">prueba</span>':'')+(c.own&&debtFor(c.username)?' <span class="tag t-warn" title="Debe">debe '+money(debtFor(c.username))+'</span>':'')+(isAdmin()&&S.notes&&S.notes['c:'+c.id]?' <i class="ti ti-notes" style="color:var(--warn)" title="'+esc(S.notes['c:'+c.id])+'"></i>':'')+'<div class="mut small">'+esc(c.tag||'')+(c.nota?' · '+esc(c.nota).slice(0,40):'')+'</div></div>'+
        '<button class="kbtn" onclick="clientMenu(event,'+c.id+')" aria-label="Acciones"><i class="ti ti-dots-vertical"></i></button></div></td>'+
       (showR?'<td>'+(c.own?'<span class="mut">Yo</span>':esc(c.reseller||'?'))+'</td>':'')+
       '<td>'+diasTag(c.dias,c.status)+'<div class="mut small">'+fdate(c.exp)+'</div></td>'+
