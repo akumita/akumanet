@@ -127,6 +127,18 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc);cursor:point
 .rfree small{display:block;font-size:11px;color:var(--mut);margin-top:3px}
 .fab{position:fixed;right:22px;bottom:22px;z-index:25;background:var(--acc);color:#fff;border:0;border-radius:99px;padding:12px 18px;font:inherit;font-weight:700;display:flex;align-items:center;gap:6px;box-shadow:0 10px 26px rgba(225,29,46,.4);cursor:pointer}
 .fab i{font-size:18px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sec-t{font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.7px;margin:20px 0 10px}
+.vrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.vrow:last-child{border-bottom:0}
+.vrow .vn{flex:1;min-width:0}.vrow .vn b{font-size:13.5px}
+.qbox.click{cursor:pointer}.qbox.click:hover{border-color:var(--acc)}
+.only-m{display:none!important}
+.msheet{display:grid;grid-template-columns:1fr;gap:6px}
+.msheet button,.msheet a{display:flex;align-items:center;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--txt);font:inherit;font-weight:500;cursor:pointer;text-align:left;text-decoration:none}
+.msheet i{font-size:20px;color:var(--acc2)}.msheet .tag{margin-left:auto}
+.appbtn{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:9px 12px;border-radius:10px;background:var(--accbg);color:var(--acc2);border:1px solid transparent;font:inherit;font-weight:600;font-size:12.5px;cursor:pointer;text-decoration:none}
+.appbtn i{font-size:18px}.appbtn:hover{border-color:var(--acc)}
 .vtog{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-left:auto}
 .vtog button{background:var(--card);border:0;color:var(--mut);padding:6px 10px;cursor:pointer;font-size:16px;display:flex}
 .vtog button.act{background:var(--accbg);color:var(--acc2)}
@@ -202,6 +214,14 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc);cursor:point
   #toast{bottom:84px}
   td,th{padding:8px 7px}
   .qpill{display:none}
+  nav button.sec{display:none}
+  .only-m{display:flex!important}
+  nav{justify-content:space-around;overflow:visible}
+  nav button{flex:1;min-width:0}
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bar.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .bar.chips::-webkit-scrollbar{display:none}
+  .bar.chips>*{flex:none}
   .fab{bottom:calc(76px + env(safe-area-inset-bottom));right:14px}
   .cgrid{grid-template-columns:1fr}
   .hero{padding:14px}.hero .qbox{min-width:0;flex:1}
@@ -289,7 +309,8 @@ function vLogin(msg){
    '<form id="lf"><label>Clave API de Servex</label><input id="lk" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="sx_..." required>'+
    '<div style="margin-top:16px"><button class="btn p full" id="lgo">Entrar</button></div></form>'+
    '<details style="margin-top:14px"><summary class="mut small" style="cursor:pointer">¿Dónde encuentro mi clave?</summary><ol class="mut small" style="padding-left:18px;margin:8px 0 0">'+
-   '<li>Entrá a <b>servex.ws</b> con tu usuario de revendedor.</li><li>Tocá tu perfil (arriba a la derecha) → <b>Clave API</b>.</li><li>Si no tenés una, tocá <b>Generar nueva clave</b>.</li><li>Tocá el botón de copiar y pegala acá.</li></ol></details>');
+   '<li>Entrá a <b>servex.ws</b> con tu usuario de revendedor.</li><li>Tocá tu perfil (arriba a la derecha) → <b>Clave API</b>.</li><li>Si no tenés una, tocá <b>Generar nueva clave</b>.</li><li>Tocá el botón de copiar y pegala acá.</li></ol></details>'+
+   (isApp()?'':'<button type="button" class="appbtn" style="margin:14px 0 0;width:100%;justify-content:center" onclick="appDlg()"><i class="ti ti-device-mobile-down"></i>Descargar la app para el celular</button>'));
   $('#lf').onsubmit=function(e){e.preventDefault();busy($('.auth'),true);var key=$('#lk').value.trim();
     rawCall('login',[key]).then(onLogged).catch(function(e){busy($('.auth'),false);
       if(String(e&&e.message||e).indexOf('VINCULAR')>=0)return vLinkCode(key);fail(e)})};
@@ -321,10 +342,13 @@ var NAV_ADMIN=[['inicio','layout-dashboard','Inicio'],['clientes','users','Clien
 var NAV_RES=[['inicio','layout-dashboard','Inicio'],['clientes','users','Clientes'],['revendedores','building-store','Revendedores'],['avisos','brand-whatsapp','Avisos'],['deudas','cash-banknote','Deudas'],['historial','receipt','Historial'],['ajustes','settings','Ajustes']];
 function navTitle(v){var n=(isAdmin()?NAV_ADMIN:NAV_RES).filter(function(x){return x[0]===v})[0];return n?n[2]:''}
 function shell(){
-  var nav=(isAdmin()?NAV_ADMIN:NAV_RES).map(function(n){return '<button data-v="'+n[0]+'"><i class="ti ti-'+n[1]+'"></i><span>'+n[2]+'</span>'+(n[0]==='control'?'<span id="navAlert" class="tag t-bad" style="display:none"></span>':n[0]==='deudas'?'<span id="navDebt" class="tag t-warn" style="display:none"></span>':'')+'</button>'}).join('');
+  // En el celular la barra de abajo muestra solo Inicio, Clientes, Revendedores y "Más" (el resto va en Más).
+  var PRIM={inicio:1,clientes:1,revendedores:1};
+  var nav=(isAdmin()?NAV_ADMIN:NAV_RES).map(function(n){return '<button data-v="'+n[0]+'"'+(PRIM[n[0]]?'':' class="sec"')+'><i class="ti ti-'+n[1]+'"></i><span>'+n[2]+'</span>'+(n[0]==='control'?'<span id="navAlert" class="tag t-bad" style="display:none"></span>':n[0]==='deudas'?'<span id="navDebt" class="tag t-warn" style="display:none"></span>':'')+'</button>'}).join('')+
+    '<button data-v="mas" class="only-m"><i class="ti ti-menu-2"></i><span>Más</span><span id="navMore" class="tag t-bad" style="display:none"></span></button>';
   $('#app').innerHTML='<div class="layout"><aside id="side"><div class="brand"><img src="'+LOGO+'" alt=""><div><b>AkumaNet</b><small>Panel de control</small></div></div>'+
    '<div class="qpill" id="qpill" style="display:none" title="Cupos libres de tu cuenta">Cupos libres <b id="qFree">…</b></div>'+
-   '<nav id="nav">'+nav+'</nav><div class="side-foot"><b>'+esc(S.me.name)+'</b>'+(isAdmin()?'Acceso total':'Revendedor')+
+   '<nav id="nav">'+nav+'</nav><div class="side-foot">'+(isApp()?'':'<button class="appbtn" onclick="appDlg()"><i class="ti ti-device-mobile-down"></i>Descargar la app</button>')+'<b>'+esc(S.me.name)+'</b>'+(isAdmin()?'Acceso total':'Revendedor')+
    '<div style="margin-top:10px"><button class="btn sm" onclick="doLogout()"><i class="ti ti-logout"></i>Salir</button></div></div></aside>'+
    '<div class="content"><header class="top"><img class="hlogo" src="'+LOGO+'" alt=""><h1 id="ptitle"></h1>'+
    '<span class="live"><span id="wsdot" class="dot"></span><span id="wstxt" class="lt">…</span></span>'+
@@ -332,10 +356,35 @@ function shell(){
    '<span class="bellwrap"><button class="iconbtn" onclick="bellClick()" aria-label="Notificaciones"><i class="ti ti-bell"></i></button><span id="bellN" class="tag t-bad" style="display:none"></span></span>'+
    '<button class="iconbtn" id="thbtn" onclick="toggleTheme()" aria-label="Cambiar tema"></button>'+
    '<button class="iconbtn mob" onclick="doLogout()" aria-label="Salir"><i class="ti ti-logout"></i></button></header><main id="main"></main></div></div>';
-  $('#nav').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;go(b.dataset.v)});
+  $('#nav').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.v==='mas')return moreSheet();go(b.dataset.v)});
   paintThemeBtn();
 }
 function go(v){S.view=v;render();window.scrollTo(0,0)}
+/* ---- celular: menú "Más" con el resto de las secciones ---- */
+function moreSheet(){
+  var items=(isAdmin()?NAV_ADMIN:NAV_RES).filter(function(n){return !{inicio:1,clientes:1,revendedores:1}[n[0]]});
+  var badge=function(id){var e=document.getElementById(id);return e&&e.style.display!=='none'&&e.textContent?'<span class="tag '+(id==='navAlert'?'t-bad':'t-warn')+'">'+esc(e.textContent)+'</span>':''};
+  openModal('<h3>Más</h3><div class="msheet">'+items.map(function(n){return '<button onclick="closeModal();go(\''+n[0]+'\')"><i class="ti ti-'+n[1]+'"></i>'+n[2]+(n[0]==='control'?badge('navAlert'):n[0]==='deudas'?badge('navDebt'):'')+'</button>'}).join('')+
+   (isApp()?'':'<button onclick="closeModal();appDlg()"><i class="ti ti-device-mobile-down"></i>Descargar la app</button>')+
+   '<button onclick="toggleTheme();closeModal()"><i class="ti ti-sun-moon"></i>Cambiar tema claro / oscuro</button>'+
+   '<button onclick="closeModal();doLogout()" style="color:var(--bad)"><i class="ti ti-logout" style="color:var(--bad)"></i>Cerrar sesión</button></div>'+
+   '<div class="mfoot"><button class="btn" onclick="closeModal()">Cerrar</button></div>')}
+function updMore(){var n=0;['navAlert','navDebt'].forEach(function(id){var e=document.getElementById(id);if(e&&e.style.display!=='none')n+=Number(e.textContent)||0});
+  var b=document.getElementById('navMore');if(b){b.textContent=n;b.style.display=n?'inline-block':'none'}}
+/* ---- descargar la app (Android: APK publicada en la página; iPhone: agregar a inicio) ---- */
+var APK_URL='https://akumita.github.io/akumanet/app/AkumaNet.apk';
+function appDlg(){
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  openModal('<h3><i class="ti ti-device-mobile-down"></i> App AkumaNet</h3>'+
+   '<div class="card" style="margin-bottom:10px"><b><i class="ti ti-brand-android" style="color:var(--ok)"></i> Android</b>'+
+    '<p class="mut small" style="margin:6px 0 10px">Descargá la app, abrí el archivo y, si el celular lo pide, permití "instalar apps de esta fuente". Se actualiza sola: no hace falta reinstalarla.</p>'+
+    '<a class="btn p full" href="'+APK_URL+'" download="AkumaNet.apk"><i class="ti ti-download"></i>Descargar para Android</a>'+
+    '<button class="btn full" style="margin-top:8px" onclick="copyTxt(APK_URL)"><i class="ti ti-copy"></i>Copiar link para mandar por WhatsApp</button></div>'+
+   '<div class="card"><b><i class="ti ti-brand-apple"></i> iPhone</b>'+
+    '<p class="mut small" style="margin:6px 0 0">1) Abrí este panel en <b>Safari</b>. 2) Tocá <b>Compartir</b> (abajo al centro). 3) Elegí <b>"Agregar a inicio"</b>. Queda como una app más.</p></div>'+
+   '<div class="mfoot"><button class="btn" onclick="closeModal()">Cerrar</button></div>');
+  if(ios)toast('En iPhone usá "Agregar a inicio" desde Safari')}
+function copyTxt(t){try{navigator.clipboard.writeText(t).then(function(){toast('Link copiado ✅')},function(){prompt('Copiá el link:',t)})}catch(e){prompt('Copiá el link:',t)}}
 /* Cupos libres de la cuenta (lo que queda para crear clientes o dar a revendedores). */
 function setQuota(used,max){used=Number(used)||0;max=Number(max)||0;if(!max)return;S.quota={used:used,max:max,free:Math.max(0,max-used)};
   var f=S.quota.free;setTxt('qFree',f+'/'+max);setTxt('hFree',f);
@@ -350,7 +399,7 @@ applyTheme(store('pa_theme')||(window.matchMedia&&matchMedia('(prefers-color-sch
 function goClients(scope,filter){S.scope=scope;S.filter=filter||'todos';S.reseller='';go('clientes')}
 function render(){
   if(S.cfg&&!S.cfg.hasKey&&S.view!=='ajustes'){S.view='ajustes'}
-  [].forEach.call(document.querySelectorAll('#nav button'),function(b){b.classList.toggle('act',b.dataset.v===S.view)});
+  [].forEach.call(document.querySelectorAll('#nav button'),function(b){b.classList.toggle('act',b.dataset.v===S.view||(b.dataset.v==='mas'&&!{inicio:1,clientes:1,revendedores:1}[S.view]))});
   setTxt('ptitle',navTitle(S.view));
   var views={inicio:vInicio,clientes:vClientes,avisos:vAvisos,deudas:vDeudas,historial:vHistorial,ajustes:vAjustes};
   views.revendedores=vRevendedores;
@@ -392,32 +441,39 @@ function vInicio(){
       cuenta='<div class="card" style="margin-bottom:12px;border-color:'+(dv<=3?'var(--bad)':'var(--line)')+'">Tu cuenta de revendedor vence el <b>'+fdate(s.cuentaVence)+'</b>'+(dv<=3?' — <b style="color:var(--bad)">renovala con tu proveedor</b>':'')+'</div>'}
     setQuota(s.usedConnections,s.maxUsers);
     var hr=new Date().getHours(),saludo=hr<12?'Buen día':hr<20?'Buenas tardes':'Buenas noches',free=s.maxUsers?Math.max(0,s.maxUsers-s.usedConnections):null;
+    var activos=Math.max(0,(s.totalClients||0)-(s.expiredClients||0)),scopeAll=A?'todos':'mios';
+    var tile=function(lbl,val,icon,col,bg,click,id){return '<div class="card kpi click" onclick="'+click+'"><div class="l">'+lbl+'<span class="kic" style="background:'+bg+';color:'+col+'"><i class="ti ti-'+icon+'"></i></span></div><div class="v"'+(id?' id="'+id+'"':'')+'>'+val+'</div></div>'};
+    var pill=function(txt,click,col){return '<button class="hpill" style="cursor:pointer;'+(col?'color:'+col:'')+'" onclick="'+click+'">'+txt+'</button>'};
+    var lista=d.proximos.slice(0,8).map(function(c){
+      var l=waLink(c,c.dias<0?S.cfg.settings.plantillaVencido:S.cfg.settings.plantillaAviso);
+      return '<div class="vrow"><span class="dot '+(isOnline(c.username)?'on':'')+'"></span><div class="vn"><b>'+esc(c.username)+'</b>'+catTag(c.category)+'<div class="mut small">'+(c.dias<0?'venció hace '+(-c.dias)+' día'+(c.dias===-1?'':'s'):c.dias===0?'vence hoy':c.dias===1?'vence mañana':'vence en '+c.dias+' días')+' · '+fdate(c.exp)+'</div></div>'+
+        (l?'<a class="kbtn" style="color:var(--wa)" target="_blank" href="'+l+'" onclick="call(\'markReminded\',\''+esc(c.username)+'\')" title="Avisar por WhatsApp" aria-label="WhatsApp"><i class="ti ti-brand-whatsapp"></i></a>':'')+
+        '<button class="kbtn" style="color:var(--acc2)" onclick="renewDlg('+c.id+')" title="Renovar" aria-label="Renovar"><i class="ti ti-calendar-plus"></i></button></div>'}).join('');
     m.innerHTML=cuenta+
       '<div class="hero"><div><div class="hi">'+saludo+' 👋</div><h2>'+esc(S.me.name||'')+'</h2></div>'+
-       (free!==null?'<div class="qbox"><b style="'+(free<=Math.max(5,s.maxUsers*.05)?'color:var(--bad)':'')+'">'+free+'/'+s.maxUsers+'</b><span>cupos libres · usás '+s.usedConnections+'</span></div>':'')+'</div>'+
+       (free!==null?'<div class="qbox'+(A?' click" onclick="limitDlg('+s.usedConnections+','+(s.maxUsers||0)+')" title="Actualizar cupo total':'')+'"><b style="'+(free<=Math.max(5,s.maxUsers*.05)?'color:var(--bad)':'')+'">'+free+'/'+s.maxUsers+'</b><span>cupos libres'+(A?' <i class="ti ti-pencil"></i>':'')+'</span></div>':'')+'</div>'+
+      '<div class="grid g4">'+
+       tile('Activos',activos,'shield-check','var(--ok)','var(--okbg)',"goClients('mios')")+
+       tile('Conectados',onl,'wifi','#29b6f6','rgba(41,182,246,.15)',"goClients('"+scopeAll+"','online')",'kOnline')+
+       tile('Por vencer',s.expiringSoon,'clock','var(--warn)','var(--warnbg)',"goClients('mios','pronto')")+
+       tile('Vencidos',s.expiredClients,'calendar-x','var(--bad)','var(--badbg)',"goClients('mios','vencidos')")+
+      '</div>'+
+      '<div class="bar" style="margin:12px 0 4px;gap:6px">'+
+       (A?pill('<i class="ti ti-building-store"></i><span id="kRev">…</span>&nbsp;de revendedores',"goClients('rev')")+pill('<i class="ti ti-shield-exclamation" style="color:var(--bad)"></i><span id="kAlert">…</span>&nbsp;alertas',"go('control')"):'')+
+       pill('<i class="ti ti-cash" style="color:var(--ok)"></i>'+money(d.ingresosMes)+' este mes',"go('historial')")+
+       (d.porCobrar&&d.porCobrar.total?pill('<i class="ti ti-cash-banknote" style="color:var(--bad)"></i>'+money(d.porCobrar.total)+' por cobrar',"go('deudas')"):'')+
+       (s.expiringToday?pill('<i class="ti ti-calendar-exclamation" style="color:var(--warn)"></i>'+s.expiringToday+' vencen hoy',"goClients('mios','hoy')"):'')+
+      '</div>'+
+      '<h2 class="sec-t">Acciones rápidas</h2>'+
       '<div class="qa">'+
        '<button onclick="clientDlg()"><i class="ti ti-user-plus"></i>Cliente</button>'+
-       '<button onclick="clientDlg(null,true)"><i class="ti ti-bolt"></i>Prueba</button>'+
-       '<button onclick="go(\'revendedores\');setTimeout(function(){resDlg()},400)"><i class="ti ti-building-store"></i>Revendedor</button>'+
-       '<button onclick="S.scope=\''+(A?'todos':'mios')+'\';S.filter=\'multi\';S.reseller=\'\';go(\'clientes\')"><i class="ti ti-devices"></i>2+ disp.</button>'+
-       '<button onclick="go(\'deudas\')"><i class="ti ti-cash-banknote"></i>Deudas</button>'+
+       '<button onclick="clientDlg(null,true)"><i class="ti ti-bolt" style="background:var(--warnbg);color:var(--warn)"></i>Prueba</button>'+
+       '<button onclick="go(\'revendedores\');setTimeout(function(){resDlg()},400)"><i class="ti ti-building-store" style="background:rgba(41,182,246,.15);color:#29b6f6"></i>Revendedor</button>'+
+       '<button onclick="S.scope=\''+scopeAll+'\';S.filter=\'multi\';S.reseller=\'\';go(\'clientes\')"><i class="ti ti-devices" style="background:var(--badbg);color:var(--bad)"></i>2+ disp.</button>'+
       '</div>'+
-      '<div class="grid">'+
-      '<div class="card kpi acc click" onclick="goClients(\''+(A?'todos':'mios')+'\',\'online\')"><div class="l"><i class="ti ti-wifi"></i>'+(A?'En línea total':'En línea ahora')+'</div><div class="v" id="kOnline">'+onl+'</div><div class="s" id="kOnlineSub">tiempo real</div></div>'+
-      '<div class="card kpi click" onclick="goClients(\'mios\')"><div class="l"><i class="ti ti-users"></i>Mis clientes</div><div class="v">'+s.totalClients+'</div><div class="s" id="kMineOn"></div></div>'+
-      (A?'<div class="card kpi click" onclick="goClients(\'rev\')"><div class="l"><i class="ti ti-building-store"></i>Clientes de revendedores</div><div class="v" id="kRev">…</div><div class="s" id="kRevSub"></div></div>'+
-         '<div class="card kpi bad click" onclick="go(\'control\')"><div class="l"><i class="ti ti-shield-exclamation"></i>Alertas de control</div><div class="v" id="kAlert">…</div><div class="s">tocá para revisar</div></div>':'')+
-      (s.maxUsers||A?'<div class="card kpi"><div class="l"><i class="ti ti-plug-connected"></i>'+(A?'Conexiones':'Cupo usado')+
-        '<span style="margin-left:auto;display:flex;gap:4px"><button class="kbtn" style="width:26px;height:26px;font-size:15px" onclick="syncLimit()" title="Actualizar desde Servex" aria-label="Actualizar"><i class="ti ti-refresh" id="syncIc"></i></button>'+
-        (A?'<button class="kbtn" style="width:26px;height:26px;font-size:15px" onclick="limitDlg('+s.usedConnections+','+(s.maxUsers||0)+')" title="Cargar a mano" aria-label="Editar"><i class="ti ti-pencil"></i></button>':'')+'</span></div><div class="v">'+s.usedConnections+'</div><div class="s">de '+(s.maxUsers||'?')+' ('+pct+'%)'+(pct>=90?' <b style="color:var(--bad)">casi lleno</b>':'')+'</div><div class="prog"><i style="width:'+Math.min(pct,100)+'%;'+(pct>=90?'background:var(--bad)':'')+'"></i></div>'+(A?'<div class="mut" style="font-size:11px;margin-top:6px">'+limitStamp()+'</div>':'')+'</div>':'')+
-      '<div class="card kpi bad click" onclick="goClients(\'mios\',\'vencidos\')"><div class="l"><i class="ti ti-alert-circle"></i>Vencidos</div><div class="v">'+s.expiredClients+'</div></div>'+
-      '<div class="card kpi warn click" onclick="goClients(\'mios\',\'hoy\')"><div class="l"><i class="ti ti-calendar-exclamation"></i>Vencen hoy</div><div class="v">'+s.expiringToday+'</div></div>'+
-      '<div class="card kpi warn click" onclick="goClients(\'mios\',\'pronto\')"><div class="l"><i class="ti ti-calendar-time"></i>Vencen pronto (5d)</div><div class="v">'+s.expiringSoon+'</div></div>'+
-      '<div class="card kpi"><div class="l"><i class="ti ti-cash"></i>Cobrado este mes</div><div class="v" style="font-size:24px">'+money(d.ingresosMes)+'</div><div class="s">'+d.movimientosMes+' movimientos</div></div>'+
-      '<div class="card kpi bad click" onclick="go(\'deudas\')"><div class="l"><i class="ti ti-cash-banknote"></i>Por cobrar</div><div class="v" style="font-size:24px">'+money(d.porCobrar?d.porCobrar.total:0)+'</div><div class="s">'+(d.porCobrar?d.porCobrar.clientes:0)+' clientes te deben</div></div>'+
-      '</div>'+
-      '<h2><i class="ti ti-calendar-stats"></i>Vencimientos próximos 15 días</h2><div class="card"><div class="days">'+bars+'</div><div class="dlab">'+labs+'</div></div>'+
-      '<h2><i class="ti ti-cash-register"></i>Para cobrar o avisar (vencidos y próximos 7 días)</h2><div class="tablewrap"><table>'+prox+'</table></div>';
+      '<div style="display:flex;align-items:center;margin:22px 0 10px"><h2 class="sec-t" style="margin:0">Vencen pronto</h2><button class="btn sm" style="margin-left:auto" onclick="go(\'avisos\')"><i class="ti ti-speakerphone"></i>Avisar</button></div>'+
+      '<div class="card" style="padding:4px 12px">'+(lista||'<p class="mut" style="margin:10px 0">Nada por vencer en los próximos 7 días 🎉</p>')+'</div>'+
+      '<details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600"><i class="ti ti-calendar-stats"></i> Vencimientos de los próximos 15 días</summary><div class="days" style="margin-top:12px">'+bars+'</div><div class="dlab">'+labs+'</div></details>';
     refreshKpis();
   }).catch(function(e){m.innerHTML='<div class="card">Error: '+esc(e.message||e)+'</div>'});
   if(!S.clients.length)loadClients();
@@ -464,7 +520,7 @@ function refreshKpis(){
     setTxt('kRev',r.length);
     setTxt('kRevSub',rev+' en línea · '+r.filter(function(c){return c.dias<0}).length+' vencidos');
     var n=getAlerts().length;setTxt('kAlert',n);
-    var b=document.getElementById('navAlert');if(b){b.textContent=n;b.style.display=n?'inline-block':'none'}
+    var b=document.getElementById('navAlert');if(b){b.textContent=n;b.style.display=n?'inline-block':'none'}updMore();
   }
 }
 
@@ -1071,7 +1127,7 @@ function loadDebts(){return call('listDebts').then(function(l){S.debts=l||[];ref
 function debtGroups(list){var g={};(list||[]).forEach(function(d){var k=d.owner+'|'+d.usuario.toLowerCase();
   var x=g[k]=g[k]||{usuario:d.usuario,owner:d.owner,saldo:0,desde:d.fecha,wa:d.wa,items:[]};x.saldo+=d.saldo;x.items.push(d);if(d.fecha<x.desde)x.desde=d.fecha;if(!x.wa&&d.wa)x.wa=d.wa});
   return Object.keys(g).map(function(k){return g[k]}).sort(function(a,b){return a.desde<b.desde?-1:1})}
-function refreshDebtBadge(){var n=debtGroups((S.debts||[]).filter(function(d){return d.owner===myDebtOwner()})).length;var b=document.getElementById('navDebt');if(b){b.textContent=n;b.style.display=n?'inline-block':'none'}}
+function refreshDebtBadge(){var n=debtGroups((S.debts||[]).filter(function(d){return d.owner===myDebtOwner()})).length;var b=document.getElementById('navDebt');if(b){b.textContent=n;b.style.display=n?'inline-block':'none'}updMore()}
 function dDate(s){return fdate(String(s).slice(0,10)+'T12:00:00')}
 function debtWa(x){
   var cl=S.clients.filter(function(c){return c.username.toLowerCase()===x.usuario.toLowerCase()})[0];
