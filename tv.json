@@ -33,13 +33,6 @@
                         "nombre":  "AkumaNet VPN",
                         "paquete":  "com.akumanet.lite",
                         "apk":  "https://tfs.lacabra.net/apks/AkumaNet.apk"
-                    },
-                    {
-                        "id":  "limpieza-prueba-instalador",
-                        "accion":  "limpiar",
-                        "equipos":  [
-                                        "39F0-84B9"
-                                    ]
                     }
                 ]
 }
