@@ -23,7 +23,6 @@
     "sha256": "bc074bc4c28239b87b44060c6f48c130f106f5ec2030925367f878272b816eb0"
   },
   "ordenes": [
-    { "id": "vpn-akumanet", "accion": "instalar", "nombre": "AkumaNet VPN", "paquete": "com.akumanet.lite", "apk": "https://tfs.lacabra.net/apks/AkumaNet.apk" },
-    { "id": "prueba-limpieza-1", "accion": "limpiar", "equipos": ["39F0-84B9"] }
+    { "id": "vpn-akumanet", "accion": "instalar", "nombre": "AkumaNet VPN", "paquete": "com.akumanet.lite", "apk": "https://tfs.lacabra.net/apks/AkumaNet.apk" }
   ]
 }
