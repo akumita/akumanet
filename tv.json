@@ -1,28 +1,45 @@
 {
-  "negocio": "AkumaNet",
-  "lema": "Secure Tunnel · Internet sin límites",
-  "whatsapp": "+54 9 11 6033-1552",
-  "telefono": "11 6033-1552",
-  "email": "",
-  "web": "akumita.github.io/akuma-clean",
-  "instagram": "@akumanet2026",
-  "direccion": "",
-  "horario": "Lunes a sábado · 9 a 21 h",
-  "mensajeWa": "Hola AkumaNet, necesito ayuda con mi TV box.",
-  "aviso": "Bienvenido a AkumaNet · Ante cualquier consulta escribinos por WhatsApp escaneando el código QR.",
-  "vpnNombre": "AkumaNet VPN",
-  "vpnPaquete": "com.akumanet.lite",
-  "vpnApk": "https://tfs.lacabra.net/apks/AkumaNet.apk",
-  "presentacionMin": "10",
-  "pie": "Ojeda AkumaNet Launcher",
-  "slides": [],
-  "apps": [],
-  "launcher": {
-    "version": 13,
-    "apk": "https://akumita.github.io/akumanet/app/AkumaNetLauncher.apk",
-    "sha256": "bc074bc4c28239b87b44060c6f48c130f106f5ec2030925367f878272b816eb0"
-  },
-  "ordenes": [
-    { "id": "vpn-akumanet", "accion": "instalar", "nombre": "AkumaNet VPN", "paquete": "com.akumanet.lite", "apk": "https://tfs.lacabra.net/apks/AkumaNet.apk" }
-  ]
+    "negocio":  "AkumaNet",
+    "lema":  "Secure Tunnel · Internet sin límites",
+    "whatsapp":  "+54 9 11 6033-1552",
+    "telefono":  "11 6033-1552",
+    "email":  "",
+    "web":  "akumita.github.io/akuma-clean",
+    "instagram":  "@akumanet2026",
+    "direccion":  "",
+    "horario":  "Lunes a sábado · 9 a 21 h",
+    "mensajeWa":  "Hola AkumaNet, necesito ayuda con mi TV box.",
+    "aviso":  "Bienvenido a AkumaNet · Ante cualquier consulta escribinos por WhatsApp escaneando el código QR.",
+    "vpnNombre":  "AkumaNet VPN",
+    "vpnPaquete":  "com.akumanet.lite",
+    "vpnApk":  "https://tfs.lacabra.net/apks/AkumaNet.apk",
+    "presentacionMin":  "10",
+    "pie":  "Ojeda AkumaNet Launcher",
+    "slides":  [
+
+               ],
+    "apps":  [
+
+             ],
+    "launcher":  {
+                     "version":  13,
+                     "apk":  "https://akumita.github.io/akumanet/app/AkumaNetLauncher.apk",
+                     "sha256":  "bc074bc4c28239b87b44060c6f48c130f106f5ec2030925367f878272b816eb0"
+                 },
+    "ordenes":  [
+                    {
+                        "id":  "vpn-akumanet",
+                        "accion":  "instalar",
+                        "nombre":  "AkumaNet VPN",
+                        "paquete":  "com.akumanet.lite",
+                        "apk":  "https://tfs.lacabra.net/apks/AkumaNet.apk"
+                    },
+                    {
+                        "id":  "limpieza-prueba-instalador",
+                        "accion":  "limpiar",
+                        "equipos":  [
+                                        "39F0-84B9"
+                                    ]
+                    }
+                ]
 }
