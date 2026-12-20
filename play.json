@@ -1,4 +1,8 @@
 {
   "servidor": "https://script.google.com/macros/s/AKfycbwjF2oM7QA9i1H8MS1Xa46XmOCptMEcLlOTmgYnr5SOCOuJiQb2Bta-VkJt5bhLd37kdw/exec",
-  "soporte": "5491160331552"
+  "soporte": "5491160331552",
+  "version": 4,
+  "apk": "https://akumita.github.io/akumanet/app/AkumaNetPlay.apk",
+  "novedades": "• Aviso de actualizaciones dentro de la app\n• Menú de categorías con buscador\n• Descargas para ver sin internet",
+  "obligatoria": false
 }
